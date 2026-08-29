@@ -1,135 +1,138 @@
+#credit to Lucas Li throughout for help on the project + 1 specific part
 import discord
 from discord.ext import commands
 import logging
 from dotenv import load_dotenv
-import os, time, io, random, requests
+import os, time, io, random, requests, sqlite3
 from PIL import Image
-names = ["admire groove",
-         "admire vega",
-         "agnes digital",
-         "agnes tachyon",
-         "air groove",
-         "almond eye",
-         "aston machan",
-         "bamboo memory",
-         "biko pegasus",
-         "biwa hayahide",
-         "bubble gum fellow",
-         "buena vista",
-         "calstone light o",
-         "cesario",
-         "cheval grand",
-         "copano rickey",
-         "curren bouquetdor",
-         "curren chan",
-         "daiichi ruby",
-         "daitaku helios",
-         "daiwa scarlet",
-         "dantsu flame",
-         "dream journey",
-         "duramente",
-         "durandal",
-         "eishin flash",
-         "el condor pasa",
-         "espoir city",
-         "fenomeno",
-         "fine motion",
-         "forever young",
-         "fuji kiseki",
-         "fusaichi pandora",
-         "gentildonna",
-         "gold city",
-         "gold ship",
-         "grass wonder",
-         "haru urara",
-         "hishi akebono",
-         "hishi amazon",
-         "hishi miracle",
-         "hokko tarumae",
-         "ikuno dictus",
-         "inari one",
-         "ines fujin",
-         "jungle pocket",
-         "ks miracle",
-         "katsuragi ace",
-         "kawakami princess",
-         "king halo",
-         "kiseki",
-         "kitasan black",
-         "loves only you",
-         "lucky lilac",
-         "manhattan cafe",
-         "marche lorraine",
-         "maruzensky",
-         "marvelous sunday",
-         "matikanefukukitaru",
-         "matikanetannhauser",
-         "mayano top gun",
-         "meisho doto",
-         "mejiro ardan",
-         "mejiro bright",
-         "mejiro dober",
-         "mejiro mcqueen",
-         "mejiro palmer",
-         "mejiro ramonu",
-         "mejiro ryan",
-         "mihono bourbon",
-         "mr cb",
-         "nakayama festa",
-         "narita brian",
-         "narita taishin",
-         "narita top road",
-         "neo universe",
-         "nice nature",
-         "nishino flower",
-         "no reason",
-         "north flight",
-         "oguri cap",
-         "orfevre",
-         "red desire",
-         "rhein kraft",
-         "rice shower",
-         "royce and royce",
-         "rulership",
-         "sakura bakushin o",
-         "sakura chiyono o",
-         "sakura laurel",
-         "samson big",
-         "satono crown",
-         "satono diamond",
-         "seeking the pearl",
-         "seiun sky",
-         "shinko windy",
-         "silence suzuka",
-         "sirius symboli",
-         "smart falcon",
-         "sounds of earth",
-         "special week",
-         "stay gold",
-         "still in love",
-         "super creek",
-         "sweep tosho",
-         "symboli kris s",
-         "symboli rudolf",
-         "tm opera o",
-         "taiki shuttle",
-         "tamamo cross",
-         "tanino gimlet",
-         "tap dance city",
-         "tokai teio",
-         "tosen jordan",
-         "transcend",
-         "tsurumaru tsuyoshi",
-         "twin turbo",
-         "verxina",
-         "vivlos",
-         "vodka",
-         "winning ticket",
-         "wonder acute",
-         "yaeno muteki",
-         "yamanin zephyr",
-         "yukino bijin",
-         "zenno rob roy",]
+from difflib import SequenceMatcher
+names = ["Admire Groove",
+         "Admire Vega",
+         "Agnes Digital",
+         "Agnes Tachyon",
+         "Air Groove",
+         "Almond Eye",
+         "Aston Machan",
+         "Bamboo Memory",
+         "Biko Pegasus",
+         "Biwa Hayahide",
+         "Bubble Gum Fellow",
+         "Buena Vista",
+         "Calstone Light O",
+         "Cesario",
+         "Cheval Grand",
+         "Copano Rickey",
+         "Curren Bouquetd'or",
+         "Curren Chan",
+         "Daiichi Ruby",
+         "Daitaku Helios",
+         "Daiwa Scarlet",
+         "Dantsu Flame",
+         "Dream Journey",
+         "Duramente",
+         "Durandal",
+         "Eishin Flash",
+         "El Condor Pasa",
+         "Espoir City",
+         "Fenomeno",
+         "Fine Motion",
+         "Forever Young",
+         "Fuji Kiseki",
+         "Fusaichi Pandora",
+         "Gentildonna",
+         "Gold City",
+         "Gold Ship",
+         "Grass Wonder",
+         "Haru Urara",
+         "Hishi Akebono",
+         "Hishi Amazon",
+         "Hishi Miracle",
+         "Hokko Tarumae",
+         "Ikuno Dictus",
+         "Inari One",
+         "Ines Fujin",
+         "Jungle Pocket",
+         "K.S. Miracle",
+         "Katsuragi Ace",
+         "Kawakami Princess",
+         "King Halo",
+         "Kiseki",
+         "Kitasan Black",
+         "Loves Only You",
+         "Lucky Lilac",
+         "Manhattan Cafe",
+         "Marche Lorraine",
+         "Maruzensky",
+         "Marvelous Sunday",
+         "Matikanefukukitaru",
+         "Matikanetannhauser",
+         "Mayano Top Gun",
+         "Meisho Doto",
+         "Mejiro Ardan",
+         "Mejiro Bright",
+         "Mejiro Dober",
+         "Mejiro McQueen",
+         "Mejiro Palmer",
+         "Mejiro Ramonu",
+         "Mejiro Ryan",
+         "Mihono Bourbon",
+         "Mr. CB",
+         "Nakayama Festa",
+         "Narita Brian",
+         "Narita Taishin",
+         "Narita Top Road",
+         "Neo Universe",
+         "Nice Nature",
+         "Nishino Flower",
+         "No Reason",
+         "North Flight",
+         "Oguri Cap",
+         "Orfevre",
+         "Red Desire",
+         "Rhein Kraft",
+         "Rice Shower",
+         "Royce and Royce",
+         "Rulership",
+         "Sakura Bakushin O",
+         "Sakura Chiyono O",
+         "Sakura Laurel",
+         "Samson Big",
+         "Satono Crown",
+         "Satono Diamond",
+         "Seeking the Pearl",
+         "Seiun Sky",
+         "Shinko Windy",
+         "Silence Suzuka",
+         "Sirius Symboli",
+         "Smart Falcon",
+         "Sounds of Earth",
+         "Special Week",
+         "Stay Gold",
+         "Still in Love",
+         "Super Creek",
+         "Sweep Tosho",
+         "Symboli Kris S",
+         "Symboli Rudolf",
+         "T.M. Opera O",
+         "Taiki Shuttle",
+         "Tamamo Cross",
+         "Tanino Gimlet",
+         "Tap Dance City",
+         "Tokai Teio",
+         "Tosen Jordan",
+         "Transcend",
+         "Tsurumaru Tsuyoshi",
+         "Twin Turbo",
+         "Verxina",
+         "Vivlos",
+         "Vodka",
+         "Winning Ticket",
+         "Wonder Acute",
+         "Yaeno Muteki",
+         "Yamanin Zephyr",
+         "Yukino Bijin",
+         "Zenno Rob Roy",]
+
 images = [
          "https://drive.usercontent.google.com/download?id=1kHYWF9JayGWA7VfCscEn44TPANjnNAf8",
          "https://drive.usercontent.google.com/download?id=1ZWfxY-2pbXezCE5cVDrqrF72NO4tpanR",
@@ -276,6 +279,83 @@ intents.members = True
 
 bot = commands.Bot(command_prefix='u.', intents=intents)
 
+#credit to Lucas Li - declares card class and compression feature for cards
+class Card:
+    editions = [ "normal","foil","holographic","polychrome","negative" ]
+    qualities= [ "poor", "decent", "good", "great", "mint"]
+    def __init__(self, name: str, edition: int = -1, quality: int = -1, id: int = -1):
+        if edition == -1:
+            arr = name.split(",")
+            self.name = arr[0]
+            self.edition = int(arr[1])
+            self.quality = int(arr[2])
+            self.id = int(arr[3])
+            return
+        self.name = name
+        self.edition = edition
+        self.quality = quality
+        self.id = id
+    def compress(self):
+        val = self.name + "," + str(self.edition) + "," + str(self.quality) + "," + str(self.id)
+        return val
+    def toString(self):
+        return f"{self.editions[self.edition]} {self.name}: {self.qualities[self.quality]} quality, edition {self.id}"
+
+#database stuff
+database = sqlite3.connect('testing.db')
+cursor = database.cursor()
+database.execute("CREATE TABLE IF NOT EXISTS cards(card_id str TEXT PRIMARY KEY, user_id BIGINT);")
+database.execute("CREATE TABLE IF NOT EXISTS cardcounts(cardname STRING, cardnum INT)")
+database.commit()
+def __init__(self, bot=commands.Bot) -> None:
+    self.bot = bot
+def insertcard(userid: int, card: str): #adds picked up card to player database
+    query = "INSERT INTO cards VALUES (?,?)"
+    cursor.execute(query, (card, userid))
+    database.commit()
+def cardcount(name: str):
+    cursor.execute("SELECT cardnum FROM cardcounts WHERE cardname = ?", (name,))
+    ret = cursor.fetchone()
+    if ret == None:
+        return 0
+    return int(ret[0])
+def setcount(name: str, num: int): #adds one to count of character; for drop usage
+    if num==1:
+        query = "INSERT INTO cardcounts (cardname, cardnum) VALUES (?,?)"
+        cursor.execute(query, (name, num))
+        database.commit()
+    else:
+        cursor.execute("UPDATE cardcounts SET cardnum = ? WHERE cardname = ?", (num, name))
+        database.commit()
+
+#test to show most recent pickup
+@bot.command()
+async def db(ctx, id = None):
+    if id == None:
+        id = ctx.author.id
+    query = "SELECT * FROM cards WHERE user_id = ?"
+    cursor.execute(query, (id,))
+    card = cursor.fetchall()[-1][0]
+    if card == None:
+        await ctx.send("You have not yet collected a card.")
+    else:
+        card = Card(card)
+        await ctx.send(card.toString())
+
+#shows 10 most recent pickups
+@bot.command()
+async def col(ctx, *, id = None):
+    if id == None:
+        id = ctx.author.id
+    else:
+        id = id.strip("<@!>")
+    cursor.execute("SELECT card_id FROM cards WHERE user_id = ?;", (id,))
+    msg = f"<@{id}>'s cards:\n"
+    retval = cursor.fetchmany(10)
+    for row in retval:
+        msg += ((Card(row[0]).toString())+"\n")
+    await ctx.send(msg)
+
 #startup command to see when bot is ready to go
 @bot.event
 async def on_ready():
@@ -289,13 +369,28 @@ async def on_message(message):
         return
     await bot.process_commands(message)
 
+#button commands for drops
 class Buttons(discord.ui.View):
     def __init__(self, *, timeout=45):
         super().__init__(timeout=timeout)
-    async def clicked(self, interaction: discord.Interaction, index):
-        await interaction.channel.send(
-            f"{interaction.user.mention} has grabbed {names[index]}"
-        )
+    async def clicked(self, interaction: discord.Interaction, index: int):
+        curid = cardcount(names[index])
+        edition = random.randrange(0,200)
+        editionrand = 4 if edition == 0 else 3 if edition <= 17 else 2 if edition <= 33 else 1 if edition <= 50 else 0
+        card = Card(names[index].capitalize(), editionrand, random.randrange(0,5), curid+1)
+        insertcard(interaction.user.id, card.compress())
+        setcount(names[index], curid+1)
+        message = f"{interaction.user.mention} has grabbed {names[index]}. "
+        if card.quality == 4:
+            message += "Nice! "
+        message += f"It's in {card.qualities[card.quality]} condition."
+        if card.edition == 4:
+            message += f"\nWoah! Your card is a {card.editions[card.edition]} edition!"
+        if card.edition == 3:
+            message += f"\nShiny! Your card is a {card.editions[card.edition]} edition."
+        elif card.edition > 0:
+            message += f"\nYour card is a {card.editions[card.edition]} edition."
+        await interaction.channel.send(message)
         for child in self.children:
             child.disabled = True
         await interaction.response.edit_message(view=self)
@@ -309,17 +404,12 @@ class Buttons(discord.ui.View):
     async def blurple3_button(self, interaction:discord.Interaction, button:discord.ui.Button):
         await self.clicked(interaction, index3)
 
-@bot.command()
-async def button(ctx):
-    view=Buttons()
-    await ctx.send("This message has buttons!",view=view)
-
 #picks a random character and shows them to be ided
 @bot.command()
 async def p(ctx):
     global index
-    image = random.choice(images)
-    index = images.index(image)
+    index = random.randrange(0,len(images))
+    image = images[index]
     image = Image.open(io.BytesIO(requests.get(image).content))
     with io.BytesIO() as image_binary:
         image.save(image_binary, "PNG")
@@ -344,7 +434,7 @@ async def c(ctx, *, msg):
     if inRace:
         await ctx.send(f"there is an active race, you dont need to use the command to check, just type the name")
         return
-    if msg.lower() == names[index]:
+    if SequenceMatcher(None, names[index].strip(".' ").lower, msg.strip(".' ").lower()) >= 0.85:
         await ctx.send(f"{ctx.author.mention} is correct, that was {names[index]}")
         user = ctx.author.id
         if user in userScores:
@@ -402,9 +492,9 @@ async def d(ctx):
     global index1
     global index2
     global index3
-    index1 = images.index(random.choice(images))
-    index2 = images.index(random.choice(images))
-    index3 = images.index(random.choice(images))
+    index1 = random.randrange(0, len(images))
+    index2 = random.randrange(0, len(images))
+    index3 = random.randrange(0, len(images))
     image1 = Image.open(io.BytesIO(requests.get(images[index1]).content))
     image2 = Image.open(io.BytesIO(requests.get(images[index2]).content))
     image3 = Image.open(io.BytesIO(requests.get(images[index3]).content))
@@ -432,7 +522,7 @@ async def list(ctx):
 #secret
 @bot.command()
 async def goat(ctx):
-    num = random.randint(0,3)
+    num = random.randrange(0,3)
     if num == 0:
         await ctx.send("https://drive.usercontent.google.com/download?id=1MURrlJVb9euyFF4P-Ro4fNj7IeleXqGG") #falco
     if num == 1:
@@ -456,8 +546,8 @@ async def r(ctx, *, msg=""):
                 raceAmt = int(msg2)
                 startTime = time.time()
                 await ctx.send(f"first to {raceAmt} correct ids wins")
-                image = random.choice(images)
-                index = images.index(image)
+                index = random.randrange(0, len(images))
+                image = images[index]
                 image = Image.open(io.BytesIO(requests.get(image).content))
                 with io.BytesIO() as image_binary:
                     image.save(image_binary, "PNG")
@@ -483,43 +573,39 @@ async def on_message(message):
     if message.author == bot.user:
         return
     if inRace:
-        if message.content.lower() in names:
-            if message.content.lower() == names[index]:
-                correct += 1
-                await message.channel.send(f"{message.author.mention} is correct, that was {names[index]}")
-                user = message.author.id
-                if user in userScores:
-                    userScores.update({user: userScores[user] + 1})
-                else:
-                    userScores.update({user: 1})
-                if user in raceScores:
-                    raceScores.update({user: raceScores[user] + 1})
-                else:
-                    raceScores.update({user: 1})
-                if int(raceScores[user]) < raceAmt:
-                    image = random.choice(images)
-                    index = images.index(image)
-                    image = Image.open(io.BytesIO(requests.get(image).content))
-                    with io.BytesIO() as image_binary:
-                        image.save(image_binary, "PNG")
-                        image_binary.seek(0)
-                        await message.channel.send("here you go", file=discord.File(fp=image_binary, filename='image.png'))
-                else:
-                    endTime = time.time()
-                    await message.channel.send(f"{message.author.mention} has won the race in {int(endTime - startTime)} seconds \n total accuracy was {int(100*(correct/(correct+incorrect)))}% with {hints} hints and {skips} skips used")
-                    raceScores.clear()
-                    index = -1
-                    inRace = False
-                    raceAmt = 0
-                    correct, incorrect, skips, hints = 0, 0, 0, 0
+        if SequenceMatcher(None, names[index].strip(".' ").lower, msg.strip(".' ").lower()) >= 0.85:
+            correct += 1
+            await message.channel.send(f"{message.author.mention} is correct, that was {names[index]}")
+            user = message.author.id
+            if user in userScores:
+                userScores.update({user: userScores[user] + 1})
             else:
-                await message.channel.send("incorrect")
-                incorrect += 1
+                userScores.update({user: 1})
+            if user in raceScores:
+                raceScores.update({user: raceScores[user] + 1})
+            else:
+                raceScores.update({user: 1})
+            if int(raceScores[user]) < raceAmt:
+                index = random.randrange(0, len(images))
+                image = images[index]
+                image = Image.open(io.BytesIO(requests.get(image).content))
+                with io.BytesIO() as image_binary:
+                    image.save(image_binary, "PNG")
+                    image_binary.seek(0)
+                    await message.channel.send("here you go", file=discord.File(fp=image_binary, filename='image.png'))
+            else:
+                endTime = time.time()
+                await message.channel.send(f"{message.author.mention} has won the race in {int(endTime - startTime)} seconds \n total accuracy was {int(100*(correct/(correct+incorrect)))}% with {hints} hints and {skips} skips used")
+                raceScores.clear()
+                index = -1
+                inRace = False
+                raceAmt = 0
+                correct, incorrect, skips, hints = 0, 0, 0, 0
         if message.content.lower() == "skip":
             skips += 1
             await message.channel.send(f"skipping {names[index]}")
-            image = random.choice(images)
-            index = images.index(image)
+            index = random.randrange(0, len(images))
+            image = images[index]
             image = Image.open(io.BytesIO(requests.get(image).content))
             with io.BytesIO() as image_binary:
                 image.save(image_binary, "PNG")
